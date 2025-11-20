@@ -1,0 +1,43 @@
+# .htaccess - optimized for fast internal rewrites (place in dist/ or webroot)
+Options -MultiViews -Indexes
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Serve index.html by default for directories
+  DirectoryIndex index.html
+
+  # If the request already maps to an existing file or directory, serve it directly.
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # Remove trailing slash internally (no external redirect)
+  RewriteRule ^(.+)/$ /$1 [L]
+
+  # If a .html file exists for the requested URI, internally rewrite to it.
+  RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}.html -f
+  RewriteRule ^(.*)$ %{REQUEST_URI}.html [L,END]
+
+  # Blog permalink helper (internal)
+  RewriteCond %{REQUEST_URI} ^/blogs/([^/]+)/?$ [NC]
+  RewriteCond %{DOCUMENT_ROOT}/blogs/%1.html -f
+  RewriteRule ^blogs/([^/]+)/?$ /blogs/%1.html [L,END]
+
+  # Alternative blog-permalink when posts are generated at root as /slug.html
+  RewriteCond %{REQUEST_URI} ^/blogs/([^/]+)/?$ [NC]
+  RewriteCond %{DOCUMENT_ROOT}/%1.html -f
+  RewriteRule ^blogs/([^/]+)/?$ /%1.html [L,END]
+
+  # explicit mapping for /blogs -> /blogs.html (if present)
+  RewriteCond %{DOCUMENT_ROOT}/blogs.html -f
+  RewriteRule ^blogs/?$ /blogs.html [L,END]
+
+  # Fallback for SPA or unknown routes: serve index.html internally
+  RewriteRule ^ /index.html [L,END]
+</IfModule>
+
+<IfModule !mod_rewrite.c>
+  DirectoryIndex index.html
+</IfModule>
